@@ -36,12 +36,10 @@ jobs:
       PYTHON: ""
       JULIA_NUM_THREADS: "auto"
     steps:
-      - uses: actions/checkout@v6
-
-      - uses: julia-actions/setup-julia@latest
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
-          arch: ${{ matrix.arch }}
 
       - name: Cache artifacts
       - uses: actions/cache@v5
