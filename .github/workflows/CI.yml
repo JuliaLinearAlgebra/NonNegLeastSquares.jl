@@ -41,9 +41,8 @@ jobs:
         with:
           version: ${{ matrix.version }}
 
-      name: Cache artifacts
-      - uses: actions/cache@v5
-      - uses: julia-actions/cache@v3
+      - name: Cache artifacts
+        uses: julia-actions/cache@v3
 
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
