@@ -32,8 +32,6 @@ jobs:
           - ubuntu-latest
           - macOS-latest
           - windows-latest
-        arch:
-          - x64
     env:
       PYTHON: ""
       JULIA_NUM_THREADS: "auto"
