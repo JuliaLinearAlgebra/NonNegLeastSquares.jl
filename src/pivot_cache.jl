@@ -8,7 +8,7 @@ Optional arguments:
 * `tol` tolerance for nonnegativity constraints;
  default for `AbstractFloat` types is `10^floor(log10(eps(T)^0.5))`,
  which is `1e-8` for `Float64`, otherwise reverts to `1e-8`.
-* `max_iter` maximum number of iterations, default `30 * size(A,2)`
+* `max_iter` maximum number of pivot passes before throwing, default `30 * size(A,2)`
 
 References:
     J. Kim and H. Park, Fast nonnegative matrix factorization: An
@@ -19,8 +19,9 @@ function pivot_cache(
     AtA,
     Atb::AbstractVector{T};
     tol::Real = (real(T) <: AbstractFloat) ? 10^floor(log10(eps(real(T))^0.5)) : 1e-8,
-    max_iter=30 * size(AtA,2),
+    max_iter::Integer=30 * size(AtA,2),
 ) where {T}
+    max_iter >= 0 || throw(ArgumentError("max_iter must be nonnegative"))
 
     # dimensions, initialize solution
     q = size(AtA,1)
@@ -41,8 +42,10 @@ function pivot_cache(
     V = @. (P & (x < -tol)) | (!P & (y < -tol))
     nV = sum(V)
 
-    # while infeasible (number of infeasible variables > 0)
+    iter = 0
     while nV > 0
+        iter >= max_iter && error("pivot_cache failed to converge within max_iter=$max_iter pivot passes")
+        iter += 1
 
         if nV < β
             # infeasible variables decreased
@@ -101,8 +104,10 @@ function pivot_cache(
     B::AbstractMatrix{T};
     gram::Bool = false,
     use_parallel::Bool = true,
+    max_iter::Integer=30*size(A,2),
     kwargs...
 ) where {T}
+    max_iter >= 0 || throw(ArgumentError("max_iter must be nonnegative"))
 
     n = size(A,2)
     k = size(B,2)
@@ -122,12 +127,12 @@ function pivot_cache(
     if use_parallel && k > 1 && Threads.nthreads() > 1
         let AtA = AtA, AtB = AtB     # julia#15276
             Threads.@threads for i = 1:k
-                X[:,i] = pivot_cache(AtA, AtB[:,i]; kwargs...)
+                X[:,i] = pivot_cache(AtA, AtB[:,i]; max_iter, kwargs...)
             end
         end
     else
         for i = 1:k
-            X[:,i] = pivot_cache(AtA, AtB[:,i]; kwargs...)
+            X[:,i] = pivot_cache(AtA, AtB[:,i]; max_iter, kwargs...)
         end
     end
 

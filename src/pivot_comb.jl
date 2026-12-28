@@ -7,7 +7,7 @@ in Kim & Park (2011).
 
 Optional arguments:
 * `tol`: tolerance for nonnegativity constraints; default: `1e-8`
-* `max_iter`: maximum number of iterations; default: `30*size(A,2)`
+* `max_iter`: maximum number of pivot passes before throwing; default: `30*size(A,2)`
 * `P!`: initial guess of passive set; default: `falses(size(A,2), size(B,2))`
 Alert: this optional argument, if provided, is mutated to become the final passive set.
 
@@ -20,9 +20,10 @@ function pivot_comb(
     A,
     B::AbstractMatrix{T};
     tol::Float64=1e-8,
-    max_iter=30*size(A,2),
+    max_iter::Integer=30*size(A,2),
     P!::AbstractMatrix{Bool} = falses(size(A,2), size(B,2)),
 ) where {T}
+    max_iter >= 0 || throw(ArgumentError("max_iter must be nonnegative"))
 
     # precompute constant portion of pseudoinverse
     AtA = A'*A
@@ -52,8 +53,10 @@ function pivot_comb(
     V = @. (P! & (X < -tol)) | (!(P!) & (Y < -tol)) # infeasible variables
     any!(infeasible_cols, V') # collapse each column
 
-    # while infeasible
+    iter = 0
     while any(infeasible_cols)
+        iter >= max_iter && error("pivot_comb failed to converge within max_iter=$max_iter pivot passes")
+        iter += 1
 
         # check progress
         for j = 1:r
