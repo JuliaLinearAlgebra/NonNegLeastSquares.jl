@@ -120,11 +120,11 @@ Optimization Methods and Software, 28(5):1012–1039, 2013.
 [NLopt.jl](https://github.com/JuliaOpt/NLopt.jl)
 
 <!-- URLs -->
-[build-img]: https://travis-ci.org/ahwillia/NonNegLeastSquares.jl.svg
-[build-url]: https://travis-ci.org/ahwillia/NonNegLeastSquares.jl?branch=master
-[codecov-img]: https://codecov.io/github/ahwillia/NonNegLeastSquares.jl/coverage.svg?branch=master
-[codecov-url]: https://codecov.io/github/ahwillia/NonNegLeastSquares.jl?branch=master
-[coveralls-img]: https://coveralls.io/repos/ahwillia/NonNegLeastSquares.jl/badge.svg?branch=master
-[coveralls-url]: https://coveralls.io/github/ahwillia/NonNegLeastSquares.jl?branch=master
+[build-img]: https://travis-ci.org/JuliaLinearAlgebra/NonNegLeastSquares.jl.svg
+[build-url]: https://travis-ci.org/JuliaLinearAlgebra/NonNegLeastSquares.jl?branch=master
+[codecov-img]: https://codecov.io/github/JuliaLinearAlgebra/NonNegLeastSquares.jl/coverage.svg?branch=master
+[codecov-url]: https://codecov.io/github/JuliaLinearAlgebra/NonNegLeastSquares.jl?branch=master
+[coveralls-img]: https://coveralls.io/repos/JuliaLinearAlgebra/NonNegLeastSquares.jl/badge.svg?branch=master
+[coveralls-url]: https://coveralls.io/github/JuliaLinearAlgebra/NonNegLeastSquares.jl?branch=master
 [license-img]: http://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat
 [license-url]: LICENSE.md
