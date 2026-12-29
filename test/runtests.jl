@@ -52,11 +52,11 @@ lhdm(A,b; use_parallel=false) = nonneg_lsq(A, b; alg=:lhdm, use_parallel)
 algs = [nnls, nnls_gram, fnnls, fnnls_gram, pivot, pivot_comb, pivot_cache, lhdm]
 
 """
-    check_kkt(A, b, result)
+    check_kkt(A, b, result; rtol=sqrt(eps(eltype(result))))
 
 Check the Karush–Kuhn–Tucker (KKT) conditions for minimizing
 `½‖Ax - b‖²` subject to `x ≥ 0`. With gradient `g = A' * (A*x - b)`,
-an optimum satisfies three conditions up to rounding error.
+an optimum satisfies three conditions.
 
 - Primal feasibility requires `x ≥ 0`.
 - Dual feasibility requires `g ≥ 0`.
@@ -64,15 +64,16 @@ an optimum satisfies three conditions up to rounding error.
 
 These conditions are necessary and sufficient for this convex problem,
 so we can check a solution without choosing a reference minimizer when
-several coefficient vectors give the same fit. Scale the gradient tolerance
+several coefficient vectors give the same fit. Require nonnegative coefficients
+exactly. For the dual and complementarity checks, scale `rtol`
 by the sizes of the terms in the matrix products.
 """
-function check_kkt(A, b, result)
+function check_kkt(A, b, result; rtol=sqrt(eps(eltype(result))))
     x = vec(result)
     g = A' * (A*x - b)
     scale = opnorm(A, 1) * (opnorm(A, Inf) * norm(x, Inf) + norm(b, Inf))
-    tol = 1e-8 * max(1, scale)
-    @test minimum(x) >= -1e-8
+    tol = rtol * max(1, scale)
+    @test minimum(x) ≥ 0
     @test minimum(g) >= -tol
     @test norm(x .* g, Inf) <= tol * max(1, norm(x, Inf))
 end
