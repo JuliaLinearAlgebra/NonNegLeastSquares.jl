@@ -133,4 +133,4 @@ Optimization Methods and Software, 28(5):1012–1039, 2013.
 [coveralls-img]: https://coveralls.io/repos/JuliaLinearAlgebra/NonNegLeastSquares.jl/badge.svg?branch=master
 [coveralls-url]: https://coveralls.io/github/JuliaLinearAlgebra/NonNegLeastSquares.jl?branch=master
 [license-img]: http://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat
-[license-url]: LICENSE.md
+[license-url]: LICENSE
