@@ -6,7 +6,7 @@ Solves non-negative least-squares problem by block principal pivoting method
 
 Optional arguments:
     tol: tolerance for nonnegativity constraints
-    max_iter: maximum number of iterations
+    max_iter: maximum number of pivot passes before throwing
 
 References:
     J. Kim and H. Park, Fast nonnegative matrix factorization: An
@@ -16,8 +16,8 @@ References:
 function pivot(A,
                b::AbstractVector{T};
                tol::Float64=1e-8,
-               max_iter=30*size(A,2)) where T
-
+               max_iter::Integer=30*size(A,2)) where T
+    max_iter >= 0 || throw(ArgumentError("max_iter must be nonnegative"))
 
     # dimensions, initialize solution
     p,q = size(A)
@@ -38,8 +38,10 @@ function pivot(A,
     V = @. (P & (x < -tol)) | (!P & (y < -tol))
     nV = sum(V)
 
-    # while infeasible (number of infeasible variables > 0)
+    iter = 0
     while nV > 0
+        iter >= max_iter && error("pivot failed to converge within max_iter=$max_iter pivot passes")
+        iter += 1
 
         if nV < β
             # infeasible variables decreased
@@ -86,7 +88,9 @@ end
 function pivot(A,
                B::AbstractMatrix{T};
                use_parallel = true,
+               max_iter::Integer=30*size(A,2),
                kwargs...) where {T}
+    max_iter >= 0 || throw(ArgumentError("max_iter must be nonnegative"))
 
     n = size(A,2)
     k = size(B,2)
@@ -95,11 +99,11 @@ function pivot(A,
     X = Array{T}(undef,n,k)
     if use_parallel && k > 1 && Threads.nthreads() > 1
         Threads.@threads for i = 1:k
-            X[:,i] = pivot(A, B[:,i]; kwargs...)
+            X[:,i] = pivot(A, B[:,i]; max_iter, kwargs...)
         end
     else
         for i = 1:k
-            X[:,i] = pivot(A, B[:,i]; kwargs...)
+            X[:,i] = pivot(A, B[:,i]; max_iter, kwargs...)
         end
     end
 

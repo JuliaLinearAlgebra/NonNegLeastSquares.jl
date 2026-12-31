@@ -34,6 +34,12 @@ Default algorithm:
 nonneg_lsq(A,b) # pivot method
 ```
 
+All pivot variants accept a nonnegative integer `max_iter` (default
+`30 * size(A, 2)`). Each pass swaps variables and solves the updated
+subproblem. An already optimal initial solution, including a grouped warm
+start, needs zero passes. Exhausting the budget raises an error because
+an intermediate pivot solution can contain negative coefficients.
+
 The keyword `Gram` specifies whether the inputs are Gram matrices (as shown in the examples below).
 This defaults to `false`.
 
