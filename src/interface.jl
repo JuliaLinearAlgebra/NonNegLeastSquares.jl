@@ -2,7 +2,7 @@
     X = nonneg_lsq(A, B; gram=false, alg=:pivot, variant=:none, use_parallel=true, kwargs...)
     X = nonneg_lsq(A'*A, A'*B; gram=true, ...)
 
-Computes the matrix `X` that minimizes `vecnorm(A*X - B)` subject to
+Computes the matrix `X` that minimizes `norm(A*X - B)` subject to
 `X .>= 0`, where `A` is an (m-by-k) matrix and `B` is a (m-by-n) matrix.
 Alternatively one can supply a vector `b`.
 
@@ -13,7 +13,7 @@ Optional arguments
 - `:pivot`: Block-pivoting active-set-like method (Kim & Park, 2011)
 - `:fnnls`: Fast active-set method (Bro & De Jong, 1997)
 - `:nnls`: Classic active-set method (Lawson & Hanson, 1974)
-- `:admm`: Alternating Direction Method of Multipliers (e.g., Boyd et al., 2011)
+- `:lhdm`: Lawson–Hanson with deviation maximization (Dessole et al., 2023)
 
 `variant`: a symbol specifying the variant (applicable only to `alg=:pivot`, with potential values `:comb` or `:cache`)
 
@@ -34,21 +34,19 @@ function nonneg_lsq(
         kwargs...
     )
 
-    # Check variant input
-    if variant != :none
-        if !(variant == :comb || variant == :cache)
-            warn("Specified algorithm variant, :",variant," is not recognized.")
-        elseif alg != :pivot
-            warn("Algorithm variant, :",variant,", is not recognized for the specied algorithm, :",alg)
-        end
+    variant in (:none, :cache, :comb) || throw(ArgumentError("unknown variant: $variant"))
+    if alg !== :pivot && variant !== :none
+        throw(ArgumentError("variant only applies to pivoting"))
     end
-
-    if gram && alg == :nnls
-        alg = :fnnls # fnnls is nnls using Gram matrices
-    elseif gram && alg == :pivot
-        alg = :pivot_cache # pivot_cache is pivot using Gram matrices
-    elseif gram && !(alg in [:pivot_cache,:fnnls])
-        error("Using the Gram interface is only allowed for the nnls, fnnls, and pivot algorithms.")
+    if gram
+        size(A, 1) == size(A, 2) || throw(DimensionMismatch("Gram matrix must be square"))
+        size(A, 1) == size(B, 1) || throw(DimensionMismatch("Gram inputs must have matching rows"))
+        if alg === :pivot && variant !== :comb
+            return pivot_cache(A, B; gram=true, kwargs...)
+        elseif alg in (:nnls, :fnnls)
+            return fnnls(A, B; gram=true, kwargs...)
+        end
+        throw(ArgumentError("unsupported algorithm or variant for Gram input"))
     end
 
     if alg == :nnls
