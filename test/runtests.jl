@@ -116,3 +116,4 @@ end
 @testset "Pivot" begin include("pivot_test.jl") end
 @testset "Sparse" begin include("sparse_test.jl") end
 @testset "LHDM" begin include("lhdm_test.jl") end
+@testset "Interface" begin include("interface_test.jl") end

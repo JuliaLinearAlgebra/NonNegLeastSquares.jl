@@ -23,7 +23,7 @@ To specify a different algorithm, use the keyword argument `alg`. Currently impl
 nonneg_lsq(A,b;alg=:nnls)  # NNLS
 nonneg_lsq(A,b;alg=:fnnls) # Fast NNLS
 nonneg_lsq(A,b;alg=:pivot) # Pivot Method
-nonneg_lsq(A,b;alg=:pivot,variant=:cache) # Pivot Method (cache pseudoinverse up front)
+nonneg_lsq(A,b;alg=:pivot,variant=:cache) # Pivot Method (cache cross-products)
 nonneg_lsq(A,b;alg=:pivot,variant=:comb) # Pivot Method with combinatorial least-squares
 nonneg_lsq(A,b;alg=:lhdm)  # LHDM
 ```
@@ -40,12 +40,14 @@ subproblem. An already optimal initial solution, including a grouped warm
 start, needs zero passes. Exhausting the budget raises an error because
 an intermediate pivot solution can contain negative coefficients.
 
-The keyword `Gram` specifies whether the inputs are Gram matrices (as shown in the examples below).
-This defaults to `false`.
+Use `gram=true` to supply precomputed cross-products (`A'*A`, `A'*B`).
+This selects cached pivoting by default. Both `:nnls` and `:fnnls` use
+Fast NNLS for Gram input.
 
 ```julia
-nonneg_lsq(A'*A,A'*b;alg=:nnls,gram=true) # NNLS
-nonneg_lsq(A'*A,A'*b;alg=:fnnls,gram=true) # Fast NNLS
+nonneg_lsq(A'*A, A'*b; gram=true) # cached pivoting
+nonneg_lsq(A'*A, A'*b; alg=:nnls, gram=true) # Fast NNLS
+nonneg_lsq(A'*A, A'*b; alg=:fnnls, gram=true) # Fast NNLS
 ```
 
 ***References***
