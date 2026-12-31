@@ -40,6 +40,13 @@ subproblem. An already optimal initial solution, including a grouped warm
 start, needs zero passes. Exhausting the budget raises an error because
 an intermediate pivot solution can contain negative coefficients.
 
+Pivoting enforces `x >= 0` strictly. Inactive dual variables are tested
+against `tol + rtol * s_i`, where `tol` is an absolute floor (default
+`10^floor(log10(sqrt(eps(T))))`), `rtol` is a dimensionless relative
+tolerance (default `max(size(A)...) * eps(T)`), and `s_i` is the
+un-cancelled per-coordinate magnitude of the gradient terms. Pass
+`rtol = 0` to disable relative scaling.
+
 The keyword `Gram` specifies whether the inputs are Gram matrices (as shown in the examples below).
 This defaults to `false`.
 

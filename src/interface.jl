@@ -19,9 +19,12 @@ Optional arguments
 
 `gram`: a boolean that should be set to `true` if one is supplying Gram matrices `A'*A`,`A'*B` instead of the data matrices `A`,`B`.
 
-`tol:` tolerance for nonnegativity constraints
+`tol`: absolute gradient tolerance for pivoting (default `10^floor(log10(sqrt(eps(real(float(T))))))`, i.e., `1e-8` for `Float64`).
+Pivoting requires nonnegative coefficients even when `tol` is positive.
 
-`max_iter:` maximum number of iterations before function gives up
+`rtol`: relative gradient tolerance for pivoting (default `max(size(A)...) * eps(real(float(T)))`), scaled per coordinate by the un-cancelled magnitude of the gradient terms. Set `rtol=0` to disable relative scaling.
+
+`max_iter`: iteration limit. Pivot methods throw if a further pass is needed.
 
 `use_parallel`: use threading if `B` has multiple columns and `Threads.nthreads() > 1`.
 """

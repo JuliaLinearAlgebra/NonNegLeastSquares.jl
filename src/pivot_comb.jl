@@ -6,7 +6,11 @@ with combinatorial grouping of least-squares problems. Algorithm 2 described
 in Kim & Park (2011).
 
 Optional arguments:
-* `tol`: tolerance for nonnegativity constraints; default: `1e-8`
+* `tol`: absolute tolerance for dual feasibility; default is
+  `10^floor(log10(sqrt(eps(real(float(T))))))` (`1e-8` for `Float64`).
+* `rtol`: relative tolerance for dual feasibility, scaled per coordinate by the
+  un-cancelled magnitude of the gradient terms; default is
+  `max(size(A)...) * eps(T)`. Set `rtol=0` to disable relative scaling.
 * `max_iter`: maximum number of pivot passes before throwing; default: `30*size(A,2)`
 * `P!`: initial guess of passive set; default: `falses(size(A,2), size(B,2))`
 Alert: this optional argument, if provided, is mutated to become the final passive set.
@@ -19,39 +23,42 @@ References:
 function pivot_comb(
     A,
     B::AbstractMatrix{T};
-    tol::Float64=1e-8,
-    max_iter::Integer=30*size(A,2),
-    P!::AbstractMatrix{Bool} = falses(size(A,2), size(B,2)),
+    tol::Real = _default_pivot_tol(promote_type(eltype(A), T)),
+    rtol::Real = _default_pivot_rtol(A, B),
+    max_iter::Integer = 30 * size(A, 2),
+    P!::AbstractMatrix{Bool} = falses(size(A, 2), size(B, 2)),
 ) where {T}
-    max_iter >= 0 || throw(ArgumentError("max_iter must be nonnegative"))
+    _check_pivot_options(tol, rtol, max_iter)
+    size(P!) == (size(A, 2), size(B, 2)) || throw(DimensionMismatch("invalid passive mask size"))
 
-    # precompute constant portion of pseudoinverse
-    AtA = A'*A
-    AtB = A'*B
+    AtA = A' * A
+    AtB = A' * B
 
     # dimensions, initialize solution
-    q,r = size(AtB)
-    X = zeros(T, q,r) # primal variables
-#   Y = -AtB       # dual variables
+    q, r = size(AtB)
+    X = zeros(T, q, r) # primal variables
 
     # parameters for swapping
-    α = ones(r)*3
-    β = ones(r)*(q+1)
-
-    # Store indices for the passive set, P
-    #    we want Y[P] == 0, X[P] >= 0
-    #    we want X[~P]== 0, Y[~P] >= 0
-#   P = zeros(Bool,q,r) # initialized above
+    α = fill(3, r)
+    β = fill(q + 1, r)
 
     # Update primal and dual variables
-    cssls!(AtA, AtB, X, P!) # overwrite X[P]
-    Y = AtA*X - AtB
+    Y = Matrix{eltype(AtB)}(undef, q, r)
+    if any(P!)
+        cssls!(AtA, AtB, X, P!)
+        mul!(Y, AtA, X)
+        Y .-= AtB
+    else
+        @. Y = -AtB
+    end
 
     # identify infeasible columns of X
-    infeasible_cols = Array{Bool}(undef,size(X,2))
-
-    V = @. (P! & (X < -tol)) | (!(P!) & (Y < -tol)) # infeasible variables
-    any!(infeasible_cols, V') # collapse each column
+    infeasible_cols = Array{Bool}(undef, size(X, 2))
+    V = falses(q, r)
+    for j in 1:r
+        nV = @views _pivot_violations!(V[:, j], P![:, j], X[:, j], Y[:, j], AtA, AtB[:, j], tol, rtol; gram=true)
+        infeasible_cols[j] = nV > 0
+    end
 
     iter = 0
     while any(infeasible_cols)
@@ -60,12 +67,8 @@ function pivot_comb(
 
         # check progress
         for j = 1:r
-            nV = sum(V[:,j])
-
-            # skip any column with no infeasible variables
-            if nV == 0
-                continue
-            end
+            infeasible_cols[j] || continue
+            nV = count(view(V, :, j))
 
             if nV < β[j]
                 # infeasible variables decreased for column j
@@ -74,32 +77,34 @@ function pivot_comb(
             else
                 # infeasible variables stayed the same or increased
                 if α[j] >= 1
-                    α[j] = α[j]-1 # tolerate increases for α cycles
+                    α[j] = α[j] - 1 # tolerate increases for α cycles
                 else
                     # backup rule
-                    i = findlast(V[:,j])
-                    V[:,j] = zeros(Bool,q)
-                    V[i,j] = true
+                    i = findlast(view(V, :, j))
+                    fill!(view(V, :, j), false)
+                    V[i, j] = true
                 end
             end
         end
 
         # Update passive set
         #     P & ~V removes infeasible variables from P
-        #     V & ~P moves infeasible variables to the
+        #     V & ~P moves infeasible variables to the passive set
         @. P! = (P! & !V) | (V & !(P!))
 
         # Update primal and dual variables
         cssls!(AtA, AtB, X, P!) # overwrite X[P]
-        X[(!).(P!)] .= 0.0
-        Y[:,infeasible_cols] = AtA*X[:,infeasible_cols] - AtB[:,infeasible_cols]
-        Y[P!] .= 0.0
-
-        # identify infeasible columns of X
-        @. V = (P! & (X < -tol)) | (!(P!) & (Y < -tol)) # infeasible variables
-        any!(infeasible_cols, V') # collapse each column
+        X[(!).(P!)] .= zero(T)
+        for j in 1:r
+            infeasible_cols[j] || continue
+            y = view(Y, :, j)
+            mul!(y, AtA, view(X, :, j))
+            y .-= view(AtB, :, j)
+            nV = @views _pivot_violations!(V[:, j], P![:, j], X[:, j], y, AtA, AtB[:, j], tol, rtol; gram=true)
+            infeasible_cols[j] = nV > 0
+        end
     end
 
-    X[(!).(P!)] .= 0.0
+    X[(!).(P!)] .= zero(T)
     return X
 end
